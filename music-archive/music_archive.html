@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Archive</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --border: #e2e6ec;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      background: var(--surface-subtle);
+      border-color: #cbd2dc;
+    }
+
+    button.sort-btn {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button.sort-btn:hover {
+      background: #eff6ff;
+      border-color: var(--accent-hover);
+    }
+
+    .year-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    details.year-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    summary.year-header {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: var(--surface);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+
+    summary.year-header::-webkit-details-marker {
+      display: none;
+    }
+
+    summary.year-header:hover {
+      background: var(--surface-subtle);
+    }
+
+    .year-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .year-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .track-count {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .toggle-icon {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      width: 24px;
+      text-align: center;
+    }
+
+    .toggle-icon::before {
+      content: "＋";
+    }
+
+    details[open] .toggle-icon::before {
+      content: "－";
+    }
+
+    details[open] summary.year-header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .year-comment {
+      margin: 16px 20px 0;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 20px;
+    }
+
+    .track-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .track-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .track-date {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .track-memo {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    audio {
+      width: 100%;
+      height: 36px;
+      margin-top: auto;
+    }
+
+    .empty-message {
+      padding: 20px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    @media (max-width: 900px) {
+      .track-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .track-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        padding: 20px 14px 48px;
+      }
+
+      .year-comment {
+        margin: 14px 14px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Music Archive</h1>
+        <p class="subtitle">赤石が私的に作った音楽をまとめています</p>
+      </div>
+      <div class="controls">
+        <button type="button" id="sort-toggle" class="sort-btn">古い順にする ↑</button>
+        <button type="button" id="expand-all">すべて開く</button>
+        <button type="button" id="collapse-all">すべて閉じる</button>
+      </div>
+    </header>
+
+    <main id="archive" class="year-list"></main>
+  </div>
+
+  <script>
+    // =========================================================
+    // 各年の総括コメント（空文字 "" にすると非表示になります）
+    // 改行したい場合は を入れるか、バッククォート `...` を使ってください
+    // =========================================================
+    const yearComments = {
+      2017: "ケータイから流した音を当時録音した (!?) ものなので恐ろしく音質が悪い",
+      2018: "DAW を使い始める",
+      2019: "TV アニメ『魔法少女まじかる☆がしこ』を空想し、傾倒する",
+      2020: "AI きりたん導入．歌唱が付き始める",
+      2021: "テンションがおかしい時期",
+      2022: "",
+      2023: "",
+      2024: "農工大校歌のピアノアレンジは作ったんですが...",
+      2025: "",
+      2026: "",
+    };
+
+    // =========================================================
+    // 楽曲データ（ここを書き換えるだけで追加・編集できます）
+    //
+    // file : このHTMLファイルから見た音楽ファイルのパス
+    //        例）music/2017/sample.mp3
+    // date : 制作日など（不要なら "" にしてOK）
+    // memo : 一言メモ・使用ソフト・BPMなど（不要なら "" にしてOK）
+    // =========================================================
+    const musicData = {
+      2017: [
+        { title: "アンダーソン", file: "music/2017/アンダーソン.mp3", date: "", memo: "始まり。ほんとは 2016 年" },
+        { title: "K.P.M.", file: "music/2017/KPM.mp3", date: "", memo: "こころぴょんぴょん待ち（待っているだけ）" },
+        { title: "夏のジングル", file: "music/2017/summer.mp3", date: "", memo: "ウクレレ" },
+        { title: "クリスマスジングル", file: "music/2017/クリスマスジングル.mp3", date: "", memo: "" },
+        { title: "TIMEOVER", file: "music/2017/TIMEOVER.mp3", date: "", memo: "" },
+        { title: "My brain is under my eyes (?)", file: "music/2017/がしん曲.mp3", date: "", memo: "がしん詞。色々ロスト" },
+        { title: "さざ波と潮風", file: "music/2017/さざ波と潮風.mp3", date: "", memo: "" },
+        { title: "シャングリラ (inst)", file: "music/2017/シャングリラinst.mp3", date: "", memo: "コードが分かり始める" },
+        { title: "トワイライト", file: "music/2017/トワイライト.mp3", date: "", memo: "体育祭運営で感動したので" },
+        { title: "まがものうた", file: "music/2017/まがものうた.mp3", date: "", memo: "遠足行ったらマガモがいた" },
+        { title: "絵、無題", file: "music/2017/絵、無題.mp3", date: "", memo: "" },
+        { title: "君がいた冬", file: "music/2017/君がいた冬.mp3", date: "", memo: "" },
+        { title: "桜の季節", file: "music/2017/桜の季節.mp3", date: "", memo: "単調すぎ" },
+        { title: "茶道部のテーマ", file: "music/2017/茶道部のテーマ原案.mp3", date: "", memo: "バンドで演奏可能" },
+        { title: "終末旅行", file: "music/2017/終末旅行.mp3", date: "", memo: "漫画の影響" },
+      ],
+      2018: [
+        { title: "Aurora", file: "music/2018/Aurora.mp3", date: "", memo: "" },
+        { title: "魔法少女まじかる☆がしこのテーマ", file: "music/2018/魔法少女まじかる☆がしこのテーマ.mp3", date: "", memo: "1期op" },
+        { title: "ディストピア", file: "music/2018/ディストピア.mp3", date: "", memo: "" },
+        { title: "帯曲", file: "music/2018/帯曲.mp3", date: "", memo: "ぴったり3分" },
+        { title: "星探しの旅へ (inst)", file: "music/2018/星探しの旅へ.mp3", date: "", memo: "" },
+        { title: "新世界へ", file: "music/2018/新世界へ.mp3", date: "", memo: "" },
+        { title: "Emoi", file: "music/2018/エモい.mp3", date: "", memo: "" },
+        { title: "仕切り直し 2", file: "music/2018/shikirinaoshi_2.mp3", date: "", memo: "" },
+        { title: "仕切り直し 3", file: "music/2018/shikirinaoshi_3.mp3", date: "", memo: "" },
+        { title: "ミックスジュース", file: "music/2018/ミックスジュース.mp3", date: "", memo: "" },
+        { title: "がしんの慟哭 (inst)", file: "music/2018/がしんの慟哭(inst).mp3", date: "", memo: "再生時間はがしんの誕生日" },
+        { title: "Sync", file: "music/2018/Sync.mp3", date: "", memo: "拍子が違うメロディが鳴っている" },
+        { title: "作曲の青春のエンディングテーマ", file: "music/2018/作曲の青春のエンディングテーマ.mp3", date: "", memo: "『作曲の青春』は高校生までの作曲フォルダ名" },
+      ],
+      2019: [
+        { title: "kawapa2", file: "music/2019/kawapa2full.mp3", date: "", memo: "" },
+        { title: "output", file: "music/2019/アウトプット.mp3", date: "", memo: "" },
+        { title: "アンダーソン2019", file: "music/2019/アンダーソン2019.mp3", date: "", memo: "" },
+        { title: "インスピのインスト2", file: "music/2019/インスピのインスト２.mp3", date: "", memo: "" },
+        { title: "魔法少女まじかる☆がしこ1期ed", file: "music/2019/魔法少女まじかる☆がしこ1期ed.mp3", date: "", memo: "" },
+        { title: "魔法少女まじかる☆がしこ2期op", file: "music/2019/魔法少女まじかる☆がしこ2期op.mp3", date: "", memo: "仲間割れする（ネタバレ）" },
+        { title: "魔法少女まじかる☆がしこ2期ed", file: "music/2019/魔法少女まじかる☆がしこ2期ed.mp3", date: "", memo: "何人か死ぬ（ネタバレ）" },
+        { title: "がしこ1期のメインテーマ", file: "music/2019/がしこの1期メインテーマ初版.mp3", date: "", memo: "" },
+        { title: "がしこのキャラソン", file: "music/2019/がしこのキャラソン.mp3", date: "", memo: "" },
+        { title: "がしこのドタバタ", file: "music/2019/がしこのドタバタ.mp3", date: "", memo: "" },
+        { title: "がしこのワルツ", file: "music/2019/がしこのワルツ(メイン02).mp3", date: "", memo: "" },
+        { title: "がしこの宇宙", file: "music/2019/がしこの宇宙.mp3", date: "", memo: "" },
+        { title: "がしこの怪電波", file: "music/2019/がしこの怪電波.mp3", date: "", memo: "" },
+        { title: "がしこの日常", file: "music/2019/がしこの日常.mp3", date: "", memo: "" },
+        { title: "がしこの波紋", file: "music/2019/がしこの波紋.mp3", date: "", memo: "" },
+        { title: "がしこの悲愴 phase 1", file: "music/2019/がしこの悲愴_phase1.mp3", date: "", memo: "" },
+        { title: "がしこの乱心", file: "music/2019/がしこの乱心.mp3", date: "", memo: "" },
+        { title: "クール曲", file: "music/2019/クール曲.mp3", date: "", memo: "" },
+        { title: "クリスマスジングル2019", file: "music/2019/クリスマスジングル2019.mp3", date: "", memo: "" },
+        { title: "テンション上がる曲", file: "music/2019/テンション上がる曲.mp3", date: "", memo: "" },
+        { title: "無題", file: "music/2019/暇つぶし無題.mp3", date: "", memo: "" },
+        { title: "元気", file: "music/2019/元気な曲.mp3", date: "", memo: "" },
+        { title: "2019 年の終わり", file: "music/2019/2019年終わり曲.mp3", date: "", memo: "" },
+      ],
+      2020: [
+        { title: "魔法少女まじかる☆がしこ1期op", file: "music/2020/魔法少女まじかる☆がしこ1期op2020.mp3", date: "", memo: "2018 年から進化" },
+        { title: "ヤヌパ族民謡", file: "music/2020/ヤヌパ族民謡2020_Mastered.mp3", date: "", memo: "かわぱだけが知っている民族" },
+        { title: "2月", file: "music/2020/2月曲.mp3", date: "", memo: "バレンタイン" },
+        { title: "3月", file: "music/2020/3月曲.mp3", date: "", memo: "" },
+        { title: "4月 (inst)", file: "music/2020/4月のインスト曲.mp3", date: "", memo: "" },
+        { title: "20歳終わり", file: "music/2020/20締.mp3", date: "", memo: "" },
+        { title: "6月", file: "music/2020/6月スケッチ.mp3", date: "", memo: "" },
+        { title: "かわぱテクノ", file: "music/2020/かわぱテクノ改.mp3", date: "", memo: "" },
+        { title: "せんたくばさみ", file: "music/2020/せんたくばさみ.mp3", date: "", memo: "「洗濯バサミの気持ちを考えたことはあるかい？」「俺はない」" },
+        { title: "ポカリ", file: "music/2020/ポカリスエット.mp3", date: "", memo: "" },
+        { title: "仮想ごちうさop", file: "music/2020/仮想ごちうさop.mp3", date: "", memo: "ごちうさ3期前に" },
+        { title: "かっこよく", file: "music/2020/ロック寄りのロック.mp3", date: "", memo: "" },
+        { title: "三拍子", file: "music/2020/謎三拍子.mp3", date: "", memo: "" },
+        { title: "アンダーソン 2020", file: "music/2020/アンダーソン2020デモ.mp3", date: "", memo: "" },
+        { title: "まがものうた 2020", file: "music/2020/まがものうた2020_remastered.mp3", date: "", memo: "昔の曲のアレンジ" },
+        { title: "ガールズバンド", file: "music/2020/ガールズバンド曲remastered.mp3", date: "", memo: "架空" },
+        { title: "タップダンス", file: "music/2020/スウィング.mp3", date: "", memo: "" },
+        { title: "王道", file: "music/2020/Cu系.mp3", date: "", memo: "" },
+        { title: "ペペロン", file: "music/2020/ぺペロン.mp3", date: "", memo: "当時ペペロンチーノだけを食べていた" },
+        { title: "課題をやるためのジングル", file: "music/2020/課題やるジングル.mp3", date: "", memo: "" },
+        { title: "インターネット&マルチメディア部のテーマ", file: "music/2020/INM_piano.mp3", date: "", memo: "ノーコメント" },
+        { title: "日常の秋", file: "music/2020/夏1_日常の秋.mp3", date: "", memo: "お気に入り" },
+        { title: "おふとんドリーム", file: "music/2020/夏2_おふとんドリーム.mp3", date: "", memo: "シンプル" },
+        { title: "歌おう", file: "music/2020/夏3_歌おう.mp3", date: "", memo: "前二つのまとめ" },
+        { title: "ポメ", file: "music/2020/ポメver2.mp3", date: "", memo: "かわいい" },
+        { title: "知らないよ", file: "music/2020/知らないよ 2.mp3", date: "", memo: "「ミ」「ド」「シ」「ラ」" },
+        { title: "終末旅行 2020", file: "music/2020/終末旅行2020.mp3", date: "", memo: "昔の曲のアレンジ" },
+      ],
+      2021: [
+        { title: "しりとり", file: "music/2021/しりとり.mp3", date: "", memo: "" },
+        { title: "がしんの写真0213", file: "music/2021/がしんの写真0213.mp3", date: "", memo: "例の写真" },
+        { title: "スターゲイジーパイ", file: "music/2021/スターゲイジーパイ.mp3", date: "", memo: "" },
+        { title: "wakei (inst)", file: "music/2021/wakei_all.mp3", date: "", memo: "がしんがゐた寮の名前" },
+        { title: "奏/タッタッタラッタ", file: "music/2021/tattattaratta.mp3", date: "", memo: "東大運動会応援部公式" },
+        { title: "聖つくね高校校歌", file: "music/2021/聖つくね高校校歌.mp3", date: "", memo: "Fire" },
+        { title: "げつよー", file: "music/2021/げつよー.mp3", date: "", memo: "お気に入り" },
+        { title: "かわぱさんば", file: "music/2021/かわぱさんばmas.mp3", date: "", memo: "with かわぱ" },
+        { title: "プロローグ", file: "music/2021/プロローグ.mp3", date: "", memo: "終末旅行 その2" },
+        { title: "キミとまた！", file: "music/2021/ライブ系デモ_きりたん.mp3", date: "", memo: "ヴァーチュアル・アイドル" },
+        { title: "いくら", file: "music/2021/いくら.mp3", date: "", memo: "ノリスケもね" },
+      ],
+      2022: [
+        { title: "パソコン壊れた", file: "music/2022/パソコン壊れた.mp3", date: "", memo: "悲しみ" },
+        { title: "Where is Gashiko? (inst)", file: "music/2022/Where is Gashiko (inst).mp3", date: "", memo: "" },
+        { title: "ゆめうつつレイニーデイ", file: "music/2022/ゆめうつつレイニーデイ.mp3", date: "", memo: "" },
+        { title: "アグロ", file: "music/2022/アグロ.mp3", date: "", memo: "東西 功罪 (closed eyes)" },
+        { title: "グレートえびてん島歌", file: "music/2022/グレートえびてん島歌.mp3", date: "", memo: "あつ森の自分の島の歌" },
+        { title: "ポップスっぽい", file: "music/2022/0407.mp3", date: "", memo: "" },
+        { title: "冬 (inst)", file: "music/2022/inst0113.mp3", date: "", memo: "" }
+      ],
+      2023: [
+        { title: "春", file: "music/2023/春.mp3", date: "", memo: "歌詞があれば..." },
+        { title: "憂さ晴らし", file: "music/2023/band1209.mp3", date: "", memo: "歌詞があれば...その2" },
+        { title: "無題", file: "music/2023/無題0910.mp3", date: "", memo: "" },
+        { title: "Blackcard", file: "music/2023/Blackcard.mp3", date: "", memo: "高校同期のハンドルネームについて" },
+        { title: "真っ逆さま", file: "music/2023/sakasama.mp3", date: "", memo: "めっちゃ愚痴" },
+      ],
+      2024: [
+      ],
+      2025: [
+        { title: "gashiko_LC", file: "music/2025/lc_1_gashin.mp3", date: "", memo: "『Lovely Composer』ってゲームで試作" },
+        { title: "nemurenai", file: "music/2025/nemurenai.mp3", date: "", memo: "研究室に昼夜逆転の人が多かった" },
+      ],
+      2026: [
+        { title: "shishin", file: "music/2026/shishin.mp3", date: "", memo: "『超かぐや姫！』観て明るい曲作りたくなった" },
+      ],
+    };
+
+    // 初期状態で開いておきたい年（空配列 [] ならすべて閉じた状態で表示）
+    const defaultOpenYears = [2026];
+
+    // 初期の並び順："asc"（2017→2026） / "desc"（2026→2017）
+    let sortOrder = "desc";
+
+    const archiveEl = document.getElementById("archive");
+    const sortToggleBtn = document.getElementById("sort-toggle");
+
+    function updateSortButtonLabel() {
+      sortToggleBtn.textContent = sortOrder === "asc"
+        ? "新しい順にする ↓"
+        : "古い順にする ↑";
+    }
+
+    function buildArchive() {
+      const years = Object.keys(musicData).map(Number).sort((a, b) => a - b);
+
+      years.forEach((year) => {
+        const tracks = musicData[year] || [];
+        const comment = (yearComments[year] || "").trim();
+        const details = document.createElement("details");
+        details.className = "year-section";
+        details.dataset.year = String(year);
+        if (defaultOpenYears.includes(year)) {
+          details.open = true;
+        }
+
+        const summary = document.createElement("summary");
+        summary.className = "year-header";
+        summary.innerHTML = `
+          <div class="year-title-group">
+            <span class="year-label">${year}年</span>
+            <span class="track-count">${tracks.length}曲</span>
+          </div>
+          <span class="toggle-icon" aria-hidden="true"></span>
+        `;
+        details.appendChild(summary);
+
+        if (comment) {
+          const commentEl = document.createElement("p");
+          commentEl.className = "year-comment";
+          commentEl.textContent = comment;
+          details.appendChild(commentEl);
+        }
+
+        if (tracks.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-message";
+          empty.textContent = "楽曲がありません";
+          details.appendChild(empty);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "track-grid";
+
+          tracks.forEach((track) => {
+            const card = document.createElement("article");
+            card.className = "track-card";
+
+            const meta = document.createElement("div");
+            meta.className = "track-meta";
+
+            const title = document.createElement("h2");
+            title.className = "track-title";
+            title.textContent = track.title;
+            meta.appendChild(title);
+
+            if (track.date) {
+              const date = document.createElement("span");
+              date.className = "track-date";
+              date.textContent = track.date;
+              meta.appendChild(date);
+            }
+
+            card.appendChild(meta);
+
+            if (track.memo) {
+              const memo = document.createElement("p");
+              memo.className = "track-memo";
+              memo.textContent = track.memo;
+              card.appendChild(memo);
+            }
+
+            const audio = document.createElement("audio");
+            audio.controls = true;
+            audio.preload = "none";
+            audio.src = track.file;
+            card.appendChild(audio);
+
+            grid.appendChild(card);
+          });
+
+          details.appendChild(grid);
+        }
+
+        archiveEl.appendChild(details);
+      });
+    }
+
+    function applySortOrder() {
+      const sections = Array.from(archiveEl.querySelectorAll("details.year-section"));
+      sections.sort((a, b) => {
+        const yearA = Number(a.dataset.year);
+        const yearB = Number(b.dataset.year);
+        return sortOrder === "asc" ? yearA - yearB : yearB - yearA;
+      });
+      sections.forEach((section) => archiveEl.appendChild(section));
+      updateSortButtonLabel();
+    }
+
+    // 初期描画
+    buildArchive();
+    applySortOrder();
+
+    // 年の並べ替え（再生中の音声や開閉状態を保ったまま並べ替えます）
+    sortToggleBtn.addEventListener("click", () => {
+      sortOrder = sortOrder === "asc" ? "desc" : "asc";
+      applySortOrder();
+    });
+
+    // 他の曲を再生したら再生中の曲を自動で停止
+    document.addEventListener("play", (e) => {
+      if (e.target.tagName === "AUDIO") {
+        document.querySelectorAll("audio").forEach((audio) => {
+          if (audio !== e.target && !audio.paused) {
+            audio.pause();
+          }
+        });
+      }
+    }, true);
+
+    // すべて開く / すべて閉じる
+    document.getElementById("expand-all").addEventListener("click", () => {
+      document.querySelectorAll("details.year-section").forEach((d) => {
+        d.open = true;
+      });
+    });
+
+    document.getElementById("collapse-all").addEventListener("click", () => {
+      document.querySelectorAll("details.year-section").forEach((d) => {
+        d.open = false;
+      });
+    });
+  </script>
+</body>
+</html>
